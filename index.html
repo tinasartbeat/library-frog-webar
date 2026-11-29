@@ -1,0 +1,145 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Frog AR Experience</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #000;
+    }
+
+    #instructions {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      box-sizing: border-box;
+      text-align: center;
+      color: white;
+      background: rgba(0, 0, 0, 0.85);
+    }
+
+    button {
+      font-size: 18px;
+      padding: 14px 24px;
+      margin: 10px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    #soundButton {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    #status {
+      max-width: 320px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="instructions">
+    <h2>Discover the Frogs</h2>
+    <p id="status">Tap below to begin. Allow camera access, then point your phone at the frog artwork.</p>
+    <button id="startButton">Start AR Experience</button>
+  </div>
+
+  <button id="soundButton">Enable Sound</button>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-assets>
+      <video
+        id="frogVideo"
+        src="./frogs-webAR-20-9-black-margins.mp4"
+        preload="auto"
+        loop
+        muted
+        playsinline
+        webkit-playsinline>
+      </video>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <a-entity mindar-image-target="targetIndex: 0">
+      <a-video
+        src="#frogVideo"
+        width="1"
+        height="0.45"
+        position="0 0 0.01">
+      </a-video>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    const scene = document.querySelector("a-scene");
+    const video = document.querySelector("#frogVideo");
+    const startButton = document.querySelector("#startButton");
+    const soundButton = document.querySelector("#soundButton");
+    const instructions = document.querySelector("#instructions");
+    const status = document.querySelector("#status");
+
+    startButton.addEventListener("click", async () => {
+      startButton.disabled = true;
+      status.textContent = "Starting camera...";
+
+      try {
+        await scene.systems["mindar-image-system"].start();
+        instructions.style.display = "none";
+        video.muted = true;
+        await video.play();
+      } catch (error) {
+        status.textContent =
+          "The camera could not start. Please allow camera access and try again.";
+        startButton.disabled = false;
+      }
+    });
+
+    scene.addEventListener("targetFound", () => {
+      video.play();
+      soundButton.style.display = "block";
+    });
+
+    scene.addEventListener("targetLost", () => {
+      video.pause();
+      soundButton.style.display = "none";
+    });
+
+    soundButton.addEventListener("click", async () => {
+      video.muted = false;
+      try {
+        await video.play();
+        soundButton.textContent = "Sound Enabled";
+        soundButton.disabled = true;
+      } catch (error) {
+        video.muted = true;
+      }
+    });
+  </script>
+</body>
+</html>
